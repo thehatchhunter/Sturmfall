@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>STURMFALL – Battle Royale</title>
+<style>
+  :root{--bg:#0a0e1c;--card:rgba(14,18,38,.88);--line:rgba(255,255,255,.13);--fg:#eef1ff;--dim:#98a2c8;--o1:#ff8a1f;--o2:#ff3d5a;--gold:#ffc83a}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;user-select:none}
+  canvas{display:block;position:fixed;inset:0;width:100%;height:100%;cursor:crosshair}
+  .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
+  .overlay.hidden{display:none}
+  .card{width:min(520px,100%);background:var(--card);border:1px solid var(--line);border-radius:20px;padding:28px;backdrop-filter:blur(10px);box-shadow:0 20px 70px rgba(0,0,0,.55)}
+  h1{margin:0;font:900 clamp(40px,9vw,64px)/1 Impact,"Arial Narrow Bold",Haettenschweiler,sans-serif;letter-spacing:.06em;text-align:center;
+     background:linear-gradient(180deg,#ffe27a,var(--o1) 55%,var(--o2));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 rgba(0,0,0,.45))}
+  .sub{text-align:center;color:var(--dim);margin:6px 0 22px;letter-spacing:.18em;font-size:12px;text-transform:uppercase}
+  label{display:block;font-size:12px;color:var(--dim);letter-spacing:.1em;text-transform:uppercase;margin:14px 0 6px}
+  input[type=text]{width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--fg);font-size:17px;outline:none}
+  input[type=text]:focus{border-color:var(--o1)}
+  .skins{display:flex;gap:10px;flex-wrap:wrap}
+  .skin{width:38px;height:38px;border-radius:50%;border:3px solid transparent;cursor:pointer;box-shadow:inset 0 0 0 3px rgba(0,0,0,.35)}
+  .skin.on{border-color:#fff;transform:scale(1.12)}
+  button{width:100%;margin-top:20px;padding:15px;border:0;border-radius:14px;cursor:pointer;color:#1b0d00;font:900 19px Impact,"Arial Narrow Bold",sans-serif;letter-spacing:.1em;
+     background:linear-gradient(180deg,#ffd256,var(--o1));box-shadow:0 6px 0 #a34a00,0 12px 24px rgba(255,100,0,.3);transition:transform .08s}
+  button:hover{filter:brightness(1.08)} button:active{transform:translateY(3px);box-shadow:0 3px 0 #a34a00}
+  button.ghost{background:rgba(255,255,255,.08);color:var(--fg);box-shadow:none;border:1px solid var(--line);font-size:15px;padding:12px}
+  .keys{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin-top:22px;font-size:13px;color:var(--dim)}
+  .keys b{color:var(--fg);font-weight:600;white-space:nowrap}
+  .big{font:900 56px/1 Impact,sans-serif;text-align:center;color:var(--gold)}
+  .center{text-align:center}.dim{color:var(--dim)}
+  .names{display:flex;flex-wrap:wrap;gap:6px;max-height:110px;overflow:hidden;margin-top:12px;justify-content:center}
+  .names span{background:rgba(255,255,255,.07);padding:3px 9px;border-radius:99px;font-size:12px}
+  .bar{height:8px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:14px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--o1),var(--gold));width:0;transition:width .4s}
+  .stats{display:flex;gap:10px;margin:18px 0 4px}
+  .stats div{flex:1;text-align:center;background:rgba(255,255,255,.06);border-radius:12px;padding:10px 4px}
+  .stats b{display:block;font:900 28px Impact,sans-serif;letter-spacing:.04em}
+  .stats small{color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.1em}
+  #deadT{font:900 clamp(34px,7vw,50px)/1.05 Impact,sans-serif;text-align:center;letter-spacing:.05em}
+  #err{color:#ff8a8a;text-align:center;margin-top:12px;min-height:20px;font-size:13px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="menu" class="overlay">
+  <div class="card">
+    <h1>STURMFALL</h1>
+    <div class="sub">100 Spieler · 1 Insel · 1 Sieger</div>
+    <label for="name">Dein Name</label>
+    <input id="name" type="text" maxlength="16" placeholder="Spielername" autocomplete="off">
+    <label>Farbe</label>
+    <div class="skins" id="skins"></div>
+    <button id="play">SPIELEN</button>
+    <div id="err"></div>
+    <div class="keys">
+      <b>WASD</b><span>Laufen (Shift = Sprinten)</span>
+      <b>Maus / Klick</b><span>Zielen und Schießen</span>
+      <b>E</b><span>Aufheben / Kiste öffnen</span>
+      <b>1–5 · Q</b><span>Waffen und Items · Q = Spitzhacke</span>
+      <b>Rechtsklick</b><span>Wand bauen (Z / X / C = Holz / Stein / Metall)</span>
+      <b>Spitzhacke</b><span>Bäume, Felsen und Wände abbauen, um Material zu sammeln</span>
+      <b>R · G · M</b><span>Nachladen · Fallenlassen · große Karte</span>
+    </div>
+  </div>
+</div>
+
+<div id="lobby" class="overlay hidden">
+  <div class="card">
+    <h1 style="font-size:44px">LOBBY</h1>
+    <div class="sub" id="lobbyBots"></div>
+    <div class="big" id="lobbyCount">30</div>
+    <div class="center dim">Sekunden bis zum Start</div>
+    <div class="bar"><i id="lobbyBar"></i></div>
+    <div class="center" style="margin-top:14px"><b id="lobbyN">1</b> <span class="dim">/ 100 Spieler</span></div>
+    <div class="names" id="lobbyNames"></div>
+    <button id="startNow" class="ghost" style="display:none">Jetzt mit Bots starten</button>
+  </div>
+</div>
+
+<div id="dead" class="overlay hidden">
+  <div class="card">
+    <div id="deadT"></div>
+    <div class="center dim" id="deadS" style="margin-top:6px"></div>
+    <div class="stats">
+      <div><b id="stPlace">–</b><small>Platz</small></div>
+      <div><b id="stKills">0</b><small>Eliminierungen</small></div>
+      <div><b id="stDmg">0</b><small>Schaden</small></div>
+    </div>
+    <button id="again">NEUE RUNDE</button>
+    <button id="watch" class="ghost">Weiter zuschauen</button>
+  </div>
+</div>
+
+<script src="shared.js"></script>
+<script src="client.js"></script>
+</body>
+</html>
