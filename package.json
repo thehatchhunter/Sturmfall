@@ -1,0 +1,8 @@
+{
+  "name": "sturmfall",
+  "version": "1.0.0",
+  "description": "2D-Battle-Royale im Browser fuer bis zu 100 Spieler",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}
